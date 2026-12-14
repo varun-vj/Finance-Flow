@@ -14,9 +14,7 @@ import {
   where,
 } from 'firebase/firestore';
 import {
-  Calendar,
   LogOut,
-  Menu,
   Search,
   X,
 } from 'lucide-react';
@@ -110,7 +108,7 @@ function FinanceFlowShell() {
 
   const [activeNav, setActiveNav] = useState<NavSection>('overview');
   const [selectedRecordId, setSelectedRecordId] = useState<string | null>(null);
-  const [dateRange, setDateRange] = useState<DateRangeKey>('fy_2026_27');
+  const dateRange: DateRangeKey = 'all_time';
   const [searchOpen, setSearchOpen] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
@@ -457,35 +455,20 @@ function FinanceFlowShell() {
       {/* Main Content Column */}
       <div className="flex-1 min-w-0 flex flex-col">
         {/* Top Utility Header */}
-        <header className="sticky top-0 z-30 h-14 bg-white/95 backdrop-blur-xs border-b border-gray-200 px-4 lg:px-7 flex items-center justify-between gap-3 no-print">
-          <div className="flex items-center gap-2.5 min-w-0">
+        <header className="sticky top-0 z-30 h-14 bg-white/95 backdrop-blur-xs border-b border-gray-200 px-3 sm:px-4 lg:px-7 flex items-center justify-between gap-2 no-print">
+          <div className="flex items-center min-w-0">
             <button
               type="button"
-              onClick={() => setMobileMenuOpen(true)}
-              className="lg:hidden p-2 -ml-1 text-gray-600 hover:text-gray-900 rounded-lg hover:bg-gray-100 cursor-pointer shrink-0"
-              aria-label="Open navigation"
+              onClick={() => setMobileMenuOpen((prev) => !prev)}
+              className="lg:hidden inline-flex items-center justify-center p-1.5 -ml-1 rounded-lg hover:bg-gray-100 transition-colors cursor-pointer shrink-0"
+              aria-label="Open navigation menu"
+              aria-expanded={mobileMenuOpen}
             >
-              <Menu className="w-4 h-4" />
+              <BrandMark size={28} />
             </button>
-
-            <div className="relative flex items-center shrink-0">
-              <Calendar className="w-3.5 h-3.5 text-gray-400 absolute left-2.5 pointer-events-none" />
-              <select
-                value={dateRange}
-                onChange={(e) => setDateRange(e.target.value as DateRangeKey)}
-                aria-label="Financial year or date range filter"
-                className="pl-8 pr-3 py-1.5 text-xs font-medium text-gray-700 bg-white border border-gray-200 rounded-lg hover:border-gray-300 focus:outline-none cursor-pointer"
-              >
-                <option value="this_month">This Month</option>
-                <option value="last_30_days">Last 30 Days</option>
-                <option value="this_quarter">This Quarter</option>
-                <option value="fy_2026_27">FY 2026–27</option>
-                <option value="all_time">All Time</option>
-              </select>
-            </div>
           </div>
 
-          <div className="flex items-center gap-2 shrink-0">
+          <div className="flex items-center shrink-0 ml-auto">
             <button
               type="button"
               onClick={() => setSearchOpen(true)}
@@ -494,23 +477,6 @@ function FinanceFlowShell() {
               className="inline-flex items-center justify-center w-8 h-8 text-gray-500 bg-[#F8F9FA] border border-gray-200 rounded-lg hover:border-gray-300 hover:text-gray-900 transition-colors cursor-pointer shrink-0"
             >
               <Search className="w-4 h-4" />
-            </button>
-
-            <button
-              type="button"
-              onClick={() => handleNavigate('settings')}
-              className="group flex items-center gap-2 pl-1 pr-2 py-1 rounded-lg hover:bg-gray-100 transition-colors cursor-pointer"
-              title={user.email || 'Studio profile'}
-            >
-              <StudioProfileIcon
-                config={studioIcon}
-                studioName={profile.studioName}
-                size={28}
-                variant="ui"
-              />
-              <span className="hidden md:inline text-xs font-medium text-gray-700 max-w-[120px] truncate">
-                {profile.ownerName}
-              </span>
             </button>
           </div>
         </header>
