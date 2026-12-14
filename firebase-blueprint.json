@@ -1,0 +1,243 @@
+{
+  "entities": {
+    "StudioProfile": {
+      "title": "StudioProfile",
+      "description": "Studio configuration, GSTIN, payment details, and onboarding state for a freelancer account.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "studioName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "ownerName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "email": { "type": "string", "minLength": 3, "maxLength": 160 },
+        "gstin": { "type": "string", "maxLength": 20, "pattern": "^$|^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z]{1}[1-9A-Z]{1}Z[0-9A-Z]{1}$" },
+        "pan": { "type": "string", "maxLength": 20 },
+        "state": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "address": { "type": "string", "maxLength": 400 },
+        "upiId": { "type": "string", "maxLength": 100 },
+        "bankDetails": { "type": "string", "maxLength": 300 },
+        "defaultGstRate": { "type": "number" },
+        "defaultPaymentTermsDays": { "type": "number" },
+        "openingBalance": { "type": "number" },
+        "sampleInitialized": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "ownerId",
+        "studioName",
+        "ownerName",
+        "email",
+        "gstin",
+        "pan",
+        "state",
+        "address",
+        "upiId",
+        "bankDetails",
+        "defaultGstRate",
+        "defaultPaymentTermsDays",
+        "openingBalance",
+        "sampleInitialized",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Contact": {
+      "title": "Contact",
+      "description": "Client or vendor record for a freelance design studio.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "company": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "type": { "type": "string", "enum": ["client", "vendor"] },
+        "email": { "type": "string", "maxLength": 160 },
+        "phone": { "type": "string", "maxLength": 30 },
+        "gstin": { "type": "string", "maxLength": 20, "pattern": "^$|^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z]{1}[1-9A-Z]{1}Z[0-9A-Z]{1}$" },
+        "state": { "type": "string", "maxLength": 60 },
+        "address": { "type": "string", "maxLength": 400 },
+        "paymentTermsDays": { "type": "number" },
+        "notes": { "type": "string", "maxLength": 500 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "ownerId",
+        "name",
+        "company",
+        "type",
+        "email",
+        "phone",
+        "gstin",
+        "state",
+        "address",
+        "paymentTermsDays",
+        "notes",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Invoice": {
+      "title": "Invoice",
+      "description": "GST-compliant design studio client invoice in INR.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "invoiceNumber": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "contactId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "contactName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "contactCompany": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "contactGstin": { "type": "string", "maxLength": 20 },
+        "contactState": { "type": "string", "maxLength": 60 },
+        "projectTitle": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "issueDate": { "type": "string", "minLength": 8, "maxLength": 30 },
+        "dueDate": { "type": "string", "minLength": 8, "maxLength": 30 },
+        "paymentTerms": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "gstMode": { "type": "string", "enum": ["cgst_sgst", "igst", "none"] },
+        "lineItems": { "type": "array", "description": "Bounded up to 25 line items." },
+        "subtotal": { "type": "number" },
+        "taxTotal": { "type": "number" },
+        "total": { "type": "number" },
+        "status": { "type": "string", "enum": ["draft", "due", "paid", "overdue"] },
+        "notes": { "type": "string", "maxLength": 600 },
+        "paidDate": { "type": "string", "maxLength": 30 },
+        "lastReminderDate": { "type": "string", "maxLength": 30 },
+        "linkedTransactionId": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "ownerId",
+        "invoiceNumber",
+        "contactId",
+        "contactName",
+        "contactCompany",
+        "contactGstin",
+        "contactState",
+        "projectTitle",
+        "issueDate",
+        "dueDate",
+        "paymentTerms",
+        "gstMode",
+        "lineItems",
+        "subtotal",
+        "taxTotal",
+        "total",
+        "status",
+        "notes",
+        "paidDate",
+        "lastReminderDate",
+        "linkedTransactionId",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Bill": {
+      "title": "Bill",
+      "description": "Outgoing vendor or software/contractor bill for the design studio.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "billNumber": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "contactId": { "type": "string", "maxLength": 128 },
+        "vendorName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "description": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "category": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "issueDate": { "type": "string", "minLength": 8, "maxLength": 30 },
+        "dueDate": { "type": "string", "minLength": 8, "maxLength": 30 },
+        "amount": { "type": "number" },
+        "inputGstAmount": { "type": "number" },
+        "status": { "type": "string", "enum": ["draft", "approval", "scheduled", "paid", "overdue"] },
+        "approverNote": { "type": "string", "maxLength": 300 },
+        "paidDate": { "type": "string", "maxLength": 30 },
+        "linkedTransactionId": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "ownerId",
+        "billNumber",
+        "contactId",
+        "vendorName",
+        "description",
+        "category",
+        "issueDate",
+        "dueDate",
+        "amount",
+        "inputGstAmount",
+        "status",
+        "approverNote",
+        "paidDate",
+        "linkedTransactionId",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Transaction": {
+      "title": "Transaction",
+      "description": "Money-in, money-out, or transfer ledger entry in INR.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "date": { "type": "string", "minLength": 8, "maxLength": 30 },
+        "timeLabel": { "type": "string", "maxLength": 30 },
+        "title": { "type": "string", "minLength": 1, "maxLength": 140 },
+        "subtitle": { "type": "string", "maxLength": 160 },
+        "type": { "type": "string", "enum": ["income", "expense", "transfer"] },
+        "category": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "account": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "paymentMethod": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "amount": { "type": "number" },
+        "gstAmount": { "type": "number" },
+        "status": { "type": "string", "enum": ["received", "paid", "pending"] },
+        "reference": { "type": "string", "maxLength": 80 },
+        "notes": { "type": "string", "maxLength": 500 },
+        "attachmentName": { "type": "string", "maxLength": 120 },
+        "linkedDocId": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "ownerId",
+        "date",
+        "timeLabel",
+        "title",
+        "subtitle",
+        "type",
+        "category",
+        "account",
+        "paymentMethod",
+        "amount",
+        "gstAmount",
+        "status",
+        "reference",
+        "notes",
+        "attachmentName",
+        "linkedDocId",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/StudioProfile" },
+      "description": "Studio owner profile, GSTIN, payment info, and sample initialization status."
+    },
+    "/users/{userId}/contacts/{contactId}": {
+      "schema": { "$ref": "#/entities/Contact" },
+      "description": "Private client and vendor contacts scoped to the studio owner."
+    },
+    "/users/{userId}/invoices/{invoiceId}": {
+      "schema": { "$ref": "#/entities/Invoice" },
+      "description": "Private GST tax invoices scoped to the studio owner."
+    },
+    "/users/{userId}/bills/{billId}": {
+      "schema": { "$ref": "#/entities/Bill" },
+      "description": "Private outgoing vendor bills scoped to the studio owner."
+    },
+    "/users/{userId}/transactions/{transactionId}": {
+      "schema": { "$ref": "#/entities/Transaction" },
+      "description": "Private money-in, money-out, and transfer ledger transactions scoped to the studio owner."
+    }
+  }
+}

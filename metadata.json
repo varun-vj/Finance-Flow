@@ -1,0 +1,6 @@
+{
+  "name": "Finance Flow",
+  "description": "Freelance design studio GST invoicing, money-in and money-out ledger, vendor bills, and cash flow tracking.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
