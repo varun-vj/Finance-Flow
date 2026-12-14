@@ -26,7 +26,8 @@ import {
 } from '../types/finance';
 import {
   buildDefaultStudioProfile,
-  buildSampleStudioDataset,
+  DUMMY_SAMPLE_INVOICE_IDS,
+  DUMMY_SAMPLE_TRANSACTION_IDS,
 } from '../data/sampleStudioData';
 import { todayISO } from '../utils/formatters';
 
@@ -50,54 +51,37 @@ export async function ensureUserWorkspace(
 
     if (snap.exists()) {
       const data = snap.data() as Omit<StudioProfile, 'id'>;
+      if (data.sampleInitialized) {
+        const cleanupBatch = writeBatch(db);
+        for (const invId of DUMMY_SAMPLE_INVOICE_IDS) {
+          cleanupBatch.delete(doc(db, 'users', uid, 'invoices', invId));
+        }
+        for (const txId of DUMMY_SAMPLE_TRANSACTION_IDS) {
+          cleanupBatch.delete(doc(db, 'users', uid, 'transactions', txId));
+        }
+        const nextOpening = data.openingBalance === 425000 ? 0 : data.openingBalance;
+        cleanupBatch.update(userRef, {
+          sampleInitialized: false,
+          openingBalance: nextOpening,
+          updatedAt: serverTimestamp(),
+        });
+        await cleanupBatch.commit();
+        return {
+          id: snap.id,
+          ...data,
+          sampleInitialized: false,
+          openingBalance: nextOpening,
+        };
+      }
       return { id: snap.id, ...data };
     }
 
     const profileData = buildDefaultStudioProfile(uid, user.displayName, user.email);
-    const dataset = buildSampleStudioDataset(uid);
-
-    const baseBatch = writeBatch(db);
-    baseBatch.set(userRef, {
+    await setDoc(userRef, {
       ...profileData,
       createdAt: serverTimestamp(),
       updatedAt: serverTimestamp(),
     });
-    for (const c of dataset.contacts) {
-      const { id: contactDocId, ...contactData } = c;
-      baseBatch.set(doc(db, 'users', uid, 'contacts', contactDocId), {
-        ...contactData,
-        createdAt: serverTimestamp(),
-        updatedAt: serverTimestamp(),
-      });
-    }
-    await baseBatch.commit();
-
-    const ledgerBatch = writeBatch(db);
-    for (const inv of dataset.invoices) {
-      const { id: invDocId, ...invData } = inv;
-      ledgerBatch.set(doc(db, 'users', uid, 'invoices', invDocId), {
-        ...invData,
-        createdAt: serverTimestamp(),
-        updatedAt: serverTimestamp(),
-      });
-    }
-    for (const b of dataset.bills) {
-      const { id: billDocId, ...billData } = b;
-      ledgerBatch.set(doc(db, 'users', uid, 'bills', billDocId), {
-        ...billData,
-        createdAt: serverTimestamp(),
-        updatedAt: serverTimestamp(),
-      });
-    }
-    for (const tx of dataset.transactions) {
-      const { id: txDocId, ...txData } = tx;
-      ledgerBatch.set(doc(db, 'users', uid, 'transactions', txDocId), {
-        ...txData,
-        createdAt: serverTimestamp(),
-        updatedAt: serverTimestamp(),
-      });
-    }
-    await ledgerBatch.commit();
 
     return { id: uid, ...profileData };
   } catch (error) {
@@ -116,62 +100,6 @@ async function deleteSubcollectionDocs(uid: string, sub: string): Promise<void> 
     await batch.commit();
   } catch (error) {
     handleFirestoreError(error, OperationType.DELETE, colPath);
-  }
-}
-
-export async function resetSampleData(uid: string, _user: User): Promise<void> {
-  try {
-    await deleteSubcollectionDocs(uid, 'invoices');
-    await deleteSubcollectionDocs(uid, 'bills');
-    await deleteSubcollectionDocs(uid, 'transactions');
-    await deleteSubcollectionDocs(uid, 'contacts');
-
-    const dataset = buildSampleStudioDataset(uid);
-    const contactBatch = writeBatch(db);
-
-    for (const c of dataset.contacts) {
-      const { id: contactDocId, ...contactData } = c;
-      contactBatch.set(doc(db, 'users', uid, 'contacts', contactDocId), {
-        ...contactData,
-        createdAt: serverTimestamp(),
-        updatedAt: serverTimestamp(),
-      });
-    }
-    contactBatch.update(doc(db, 'users', uid), {
-      sampleInitialized: true,
-      openingBalance: 425000,
-      updatedAt: serverTimestamp(),
-    });
-    await contactBatch.commit();
-
-    const ledgerBatch = writeBatch(db);
-    for (const inv of dataset.invoices) {
-      const { id: invDocId, ...invData } = inv;
-      ledgerBatch.set(doc(db, 'users', uid, 'invoices', invDocId), {
-        ...invData,
-        createdAt: serverTimestamp(),
-        updatedAt: serverTimestamp(),
-      });
-    }
-    for (const b of dataset.bills) {
-      const { id: billDocId, ...billData } = b;
-      ledgerBatch.set(doc(db, 'users', uid, 'bills', billDocId), {
-        ...billData,
-        createdAt: serverTimestamp(),
-        updatedAt: serverTimestamp(),
-      });
-    }
-    for (const tx of dataset.transactions) {
-      const { id: txDocId, ...txData } = tx;
-      ledgerBatch.set(doc(db, 'users', uid, 'transactions', txDocId), {
-        ...txData,
-        createdAt: serverTimestamp(),
-        updatedAt: serverTimestamp(),
-      });
-    }
-    await ledgerBatch.commit();
-  } catch (error) {
-    handleFirestoreError(error, OperationType.WRITE, `users/${uid}`);
   }
 }
 

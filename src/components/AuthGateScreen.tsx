@@ -69,7 +69,7 @@ export const AuthGateScreen: React.FC = () => {
             </button>
 
             <p className="text-xs text-gray-500">
-              Private studio workspace · Synced to your Google account · Sample studio records ready on first login
+              Private studio workspace · Synced to your Google account
             </p>
           </div>
         </div>

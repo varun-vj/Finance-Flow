@@ -129,9 +129,17 @@ export const InvoicesView: React.FC<InvoicesViewProps> = ({
   }, [sortedInvoices, tab, searchText]);
 
   const nextInvoiceNumber = useMemo(() => {
-    const num = invoices.length + 15;
-    return `INV-${String(num).padStart(4, '0')}`;
-  }, [invoices.length]);
+    let maxNum = 0;
+    for (const inv of invoices) {
+      const m = inv.invoiceNumber.match(/(\d+)$/);
+      if (m) {
+        const parsed = parseInt(m[1], 10);
+        if (!Number.isNaN(parsed) && parsed > maxNum) maxNum = parsed;
+      }
+    }
+    const nextNum = Math.max(maxNum + 1, invoices.length + 1);
+    return `INV-${String(nextNum).padStart(4, '0')}`;
+  }, [invoices]);
 
   const handleExportCSV = () => {
     downloadCSV(

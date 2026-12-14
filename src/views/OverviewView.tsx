@@ -150,7 +150,7 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
             className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium text-gray-700 bg-white border border-gray-200 rounded-lg hover:bg-gray-50 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
           >
             <Plus className="w-3.5 h-3.5" />
-            Log Money In/Out
+            Money In/Out
           </button>
           <button
             type="button"

@@ -46,7 +46,6 @@ import {
   markBillPaid,
   markInvoicePaid,
   recordInvoiceReminder,
-  resetSampleData,
   saveBill,
   saveContact,
   saveInvoice,
@@ -448,39 +447,23 @@ function FinanceFlowShell() {
       {/* Main Content Column */}
       <div className="flex-1 min-w-0 flex flex-col">
         {/* Top Utility Header */}
-        <header className="sticky top-0 z-30 h-14 bg-white/95 backdrop-blur-xs border-b border-gray-200 px-4 lg:px-7 flex items-center justify-between gap-4 no-print">
-          <div className="flex items-center gap-3 flex-1 min-w-0">
+        <header className="sticky top-0 z-30 h-14 bg-white/95 backdrop-blur-xs border-b border-gray-200 px-4 lg:px-7 flex items-center justify-between gap-3 no-print">
+          <div className="flex items-center gap-2.5 min-w-0">
             <button
               type="button"
               onClick={() => setMobileMenuOpen(true)}
-              className="lg:hidden p-2 -ml-1 text-gray-600 hover:text-gray-900 rounded-lg hover:bg-gray-100 cursor-pointer"
+              className="lg:hidden p-2 -ml-1 text-gray-600 hover:text-gray-900 rounded-lg hover:bg-gray-100 cursor-pointer shrink-0"
               aria-label="Open navigation"
             >
               <Menu className="w-4 h-4" />
             </button>
 
-            <button
-              type="button"
-              onClick={() => setSearchOpen(true)}
-              className="flex items-center justify-between gap-4 w-full max-w-sm px-3 py-1.5 text-xs text-gray-500 bg-[#F8F9FA] border border-gray-200 rounded-lg hover:border-gray-300 transition-colors cursor-pointer"
-            >
-              <span className="inline-flex items-center gap-2 truncate">
-                <Search className="w-3.5 h-3.5 text-gray-400 shrink-0" />
-                <span>Search invoices, clients, bills...</span>
-              </span>
-              <kbd className="hidden sm:inline-block px-1.5 py-0.5 text-[10px] font-mono text-gray-500 bg-white border border-gray-200 rounded">
-                ⌘K
-              </kbd>
-            </button>
-          </div>
-
-          <div className="flex items-center gap-3 shrink-0">
-            <div className="relative flex items-center">
+            <div className="relative flex items-center shrink-0">
               <Calendar className="w-3.5 h-3.5 text-gray-400 absolute left-2.5 pointer-events-none" />
               <select
                 value={dateRange}
                 onChange={(e) => setDateRange(e.target.value as DateRangeKey)}
-                aria-label="Date range filter"
+                aria-label="Financial year or date range filter"
                 className="pl-8 pr-3 py-1.5 text-xs font-medium text-gray-700 bg-white border border-gray-200 rounded-lg hover:border-gray-300 focus:outline-none cursor-pointer"
               >
                 <option value="this_month">This Month</option>
@@ -490,6 +473,18 @@ function FinanceFlowShell() {
                 <option value="all_time">All Time</option>
               </select>
             </div>
+          </div>
+
+          <div className="flex items-center gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={() => setSearchOpen(true)}
+              aria-label="Search invoices, clients, bills"
+              title="Search (⌘K)"
+              className="inline-flex items-center justify-center w-8 h-8 text-gray-500 bg-[#F8F9FA] border border-gray-200 rounded-lg hover:border-gray-300 hover:text-gray-900 transition-colors cursor-pointer shrink-0"
+            >
+              <Search className="w-4 h-4" />
+            </button>
 
             <button
               type="button"
@@ -682,32 +677,20 @@ function FinanceFlowShell() {
           {activeNav === 'settings' && (
             <SettingsView
               profile={profile}
-              template={invoiceTemplate}
               studioIcon={studioIcon}
-              onChangeTemplate={(tpl) => {
-                handleChangeTemplate(tpl);
-                pushToast('Template updated', 'Default invoice template updated.');
-              }}
               onChangeStudioIcon={(cfg) => {
                 handleChangeStudioIcon(cfg);
-                pushToast('Studio icon updated', 'Applied across your workspace & invoices.');
+                pushToast('Studio logo updated', 'Applied across your workspace & invoices.');
               }}
               onSaveProfile={async (updates) => {
                 await updateStudioProfile(uid, updates);
                 pushToast('Settings saved', 'Studio & invoice details updated.');
               }}
-              onResetSampleData={async () => {
-                await resetSampleData(uid, user);
-                pushToast(
-                  'Sample data restored',
-                  'Loaded fresh freelance design studio records.'
-                );
-              }}
               onClearAllData={async () => {
                 await clearAllWorkspaceData(uid);
                 pushToast(
                   'Workspace cleared',
-                  'All sample records removed. Ready for live studio data.',
+                  'All records removed. Ready for live studio data.',
                   'info'
                 );
               }}

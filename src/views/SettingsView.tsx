@@ -1,10 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Check, RotateCcw, Save, Trash2, Upload, X } from 'lucide-react';
+import { Save, Trash2, Upload, X } from 'lucide-react';
 import {
   BLUEPRINT_LIMITS,
-  INVOICE_TEMPLATES,
-  InvoiceTemplateId,
-  STUDIO_ICON_PRESETS,
   StudioIconConfig,
   StudioProfile,
 } from '../types/finance';
@@ -12,25 +9,19 @@ import { StudioProfileIcon } from '../components/BrandMark';
 
 interface SettingsViewProps {
   profile: StudioProfile;
-  template: InvoiceTemplateId;
   studioIcon: StudioIconConfig;
-  onChangeTemplate: (tpl: InvoiceTemplateId) => void;
   onChangeStudioIcon: (cfg: StudioIconConfig) => void;
   onSaveProfile: (
     updates: Partial<Omit<StudioProfile, 'id' | 'ownerId'>>
   ) => Promise<void>;
-  onResetSampleData: () => Promise<void>;
   onClearAllData: () => Promise<void>;
 }
 
 export const SettingsView: React.FC<SettingsViewProps> = ({
   profile,
-  template,
   studioIcon,
-  onChangeTemplate,
   onChangeStudioIcon,
   onSaveProfile,
-  onResetSampleData,
   onClearAllData,
 }) => {
   const fileInputRef = useRef<HTMLInputElement | null>(null);
@@ -116,12 +107,12 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
       <div>
         <h1 className="text-2xl font-bold tracking-tight text-gray-900">Settings</h1>
         <p className="text-sm text-gray-500 mt-0.5">
-          Studio identity icon, invoice template preferences, payment instructions, and workspace data
+          Studio profile logo, payment instructions, and workspace data
         </p>
       </div>
 
-      {/* Studio Profile Icon Picker */}
-      <div className="bg-white border border-gray-200 rounded-xl p-6 space-y-5">
+      {/* Studio Profile Logo Upload Only */}
+      <div className="bg-white border border-gray-200 rounded-xl p-6 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div className="flex items-center gap-4">
             <StudioProfileIcon
@@ -132,10 +123,10 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
             />
             <div>
               <h2 className="text-base font-semibold text-gray-900">
-                Studio Profile Icon
+                Studio Profile Logo
               </h2>
               <p className="text-xs text-gray-500 mt-0.5">
-                Shown in your sidebar card, top header, invoice previews, and downloaded A4 PDFs.
+                Upload a PNG, JPG, or WebP logo shown in your sidebar, header, and invoices.
               </p>
             </div>
           </div>
@@ -168,7 +159,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                 className="inline-flex items-center gap-1 px-3 py-2 text-xs font-medium text-gray-600 bg-gray-100 rounded-lg hover:bg-gray-200 whitespace-nowrap shrink-0 cursor-pointer"
               >
                 <X className="w-3.5 h-3.5" />
-                Remove Custom
+                Remove Logo
               </button>
             )}
           </div>
@@ -179,89 +170,6 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
             {iconUploadError}
           </div>
         )}
-
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
-          {STUDIO_ICON_PRESETS.map((preset) => {
-            const active =
-              !studioIcon.customDataUrl && studioIcon.presetId === preset.id;
-            return (
-              <button
-                key={preset.id}
-                type="button"
-                onClick={() =>
-                  onChangeStudioIcon({ presetId: preset.id, customDataUrl: '' })
-                }
-                className={`group flex flex-col items-center text-center p-3.5 rounded-xl border transition-all cursor-pointer ${
-                  active
-                    ? 'border-gray-900 bg-gray-50/80 ring-1 ring-gray-900'
-                    : 'border-gray-200 bg-white hover:border-gray-300'
-                }`}
-              >
-                <StudioProfileIcon
-                  config={{ presetId: preset.id, customDataUrl: '' }}
-                  studioName={studioName || profile.studioName}
-                  size={38}
-                  variant="ui"
-                />
-                <span className="mt-2.5 text-xs font-semibold text-gray-900">
-                  {preset.name}
-                </span>
-                <span className="text-[11px] text-gray-500 mt-0.5 leading-tight">
-                  {preset.description}
-                </span>
-              </button>
-            );
-          })}
-        </div>
-      </div>
-
-      {/* Default Invoice Template Picker */}
-      <div className="bg-white border border-gray-200 rounded-xl p-6 space-y-4">
-        <div>
-          <h2 className="text-base font-semibold text-gray-900">
-            Default Invoice Template
-          </h2>
-          <p className="text-xs text-gray-500 mt-0.5">
-            Applied when previewing invoices or downloading A4 PDFs.
-          </p>
-        </div>
-
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
-          {INVOICE_TEMPLATES.map((tpl) => {
-            const active = template === tpl.id;
-            return (
-              <button
-                key={tpl.id}
-                type="button"
-                onClick={() => onChangeTemplate(tpl.id)}
-                className={`text-left p-4 rounded-xl border transition-all cursor-pointer ${
-                  active
-                    ? 'border-gray-900 bg-gray-50/70 ring-1 ring-gray-900'
-                    : 'border-gray-200 bg-white hover:border-gray-300'
-                }`}
-              >
-                <div className="flex items-center justify-between gap-2 mb-2.5">
-                  <div className="flex items-center gap-1.5">
-                    <span
-                      className={`w-2.5 h-2.5 rounded-full ${
-                        tpl.id === 'emerald'
-                          ? 'bg-emerald-600'
-                          : tpl.id === 'editorial'
-                            ? 'bg-amber-700'
-                            : tpl.id === 'swiss_grid'
-                              ? 'bg-slate-600'
-                              : 'bg-gray-900'
-                      }`}
-                    />
-                    <span className="text-sm font-semibold text-gray-900">{tpl.name}</span>
-                  </div>
-                  {active && <Check className="w-4 h-4 text-gray-900 shrink-0" />}
-                </div>
-                <p className="text-xs text-gray-500 leading-relaxed">{tpl.description}</p>
-              </button>
-            );
-          })}
-        </div>
       </div>
 
       {/* Studio & Invoice Profile Form */}
@@ -419,35 +327,18 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
         </div>
       </form>
 
-      {/* Sample Data Management */}
+      {/* Workspace Data Management */}
       <div className="bg-white border border-gray-200 rounded-xl p-6 space-y-4">
         <div>
           <h2 className="text-base font-semibold text-gray-900">
-            Sample Data & Workspace Reset
+            Workspace Data
           </h2>
           <p className="text-xs text-gray-500 mt-0.5">
-            Restore the pre-loaded freelance design studio dataset or clear all records to start with a blank ledger.
+            Clear all contacts, invoices, bills, and transactions to start with a blank ledger.
           </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-3">
-          <button
-            type="button"
-            disabled={busyDataAction}
-            onClick={async () => {
-              setBusyDataAction(true);
-              try {
-                await onResetSampleData();
-              } finally {
-                setBusyDataAction(false);
-              }
-            }}
-            className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-medium text-gray-800 bg-white border border-gray-200 rounded-lg hover:bg-gray-50 disabled:opacity-50 cursor-pointer"
-          >
-            <RotateCcw className="w-3.5 h-3.5" />
-            Reset Design Studio Sample Data
-          </button>
-
           {!confirmClear ? (
             <button
               type="button"

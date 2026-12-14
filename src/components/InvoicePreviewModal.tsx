@@ -1,5 +1,5 @@
 import React from 'react';
-import { Download, X } from 'lucide-react';
+import { Download, LayoutTemplate, X } from 'lucide-react';
 import {
   Invoice,
   INVOICE_TEMPLATES,
@@ -44,38 +44,57 @@ export const InvoicePreviewModal: React.FC<InvoicePreviewModalProps> = ({
         onClick={(e) => e.stopPropagation()}
       >
         {/* Top Toolbar */}
-        <div className="px-5 py-3.5 border-b border-gray-200 flex flex-wrap items-center justify-between gap-3 bg-white">
-          <div className="min-w-0">
-            <h2 className="text-sm font-semibold text-gray-900 truncate">
-              Preview · {invoice.invoiceNumber} — {invoice.contactCompany}
-            </h2>
-            <p className="text-xs text-gray-500">
-              Switch template styles and download as A4 PDF
-            </p>
+        <div className="px-4 sm:px-5 py-3.5 border-b border-gray-200 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3 bg-white">
+          <div className="flex items-start justify-between gap-3 min-w-0">
+            <div className="min-w-0">
+              <h2 className="text-sm font-semibold text-gray-900 truncate">
+                Preview · {invoice.invoiceNumber} — {invoice.contactCompany}
+              </h2>
+              <p className="text-xs text-gray-500">
+                Switch template styles and download as A4 PDF
+              </p>
+            </div>
+
+            <button
+              type="button"
+              onClick={onClose}
+              className="lg:hidden p-1.5 -mr-1 text-gray-400 hover:text-gray-600 rounded-lg hover:bg-gray-100 cursor-pointer shrink-0"
+              aria-label="Close invoice preview"
+            >
+              <X className="w-4 h-4" />
+            </button>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2.5">
-            <div className="inline-flex items-center p-0.5 bg-gray-100 rounded-lg overflow-x-auto max-w-full">
-              {INVOICE_TEMPLATES.map((tpl) => (
-                <button
-                  key={tpl.id}
-                  type="button"
-                  onClick={() => onChangeTemplate(tpl.id)}
-                  className={`px-2.5 py-1 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
-                    template === tpl.id
-                      ? 'bg-white text-gray-900 shadow-xs'
-                      : 'text-gray-600 hover:text-gray-900'
-                  }`}
+          <div className="flex items-end sm:items-center gap-2 w-full lg:w-auto min-w-0">
+            <div className="flex flex-col sm:flex-row sm:items-center gap-1 sm:gap-2 flex-1 lg:flex-initial min-w-0">
+              <label
+                htmlFor="preview-invoice-template"
+                className="text-[11px] font-medium text-gray-500 whitespace-nowrap"
+              >
+                Invoice Template
+              </label>
+              <div className="relative flex items-center flex-1 lg:flex-initial min-w-0">
+                <LayoutTemplate className="w-3.5 h-3.5 text-gray-400 absolute left-2.5 pointer-events-none" />
+                <select
+                  id="preview-invoice-template"
+                  value={template}
+                  onChange={(e) => onChangeTemplate(e.target.value as InvoiceTemplateId)}
+                  aria-label="Invoice Template"
+                  className="w-full lg:w-auto pl-8 pr-6 py-1.5 text-xs font-medium text-gray-700 bg-white border border-gray-200 rounded-lg hover:border-gray-300 focus:outline-none cursor-pointer truncate"
                 >
-                  {tpl.name}
-                </button>
-              ))}
+                  {INVOICE_TEMPLATES.map((tpl) => (
+                    <option key={tpl.id} value={tpl.id}>
+                      {tpl.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
             </div>
 
             <button
               type="button"
               onClick={() => onDownloadPdf(template)}
-              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-medium text-white bg-gray-900 rounded-lg hover:bg-gray-800 whitespace-nowrap shrink-0 cursor-pointer"
+              className="inline-flex items-center justify-center gap-1.5 px-3 sm:px-3.5 py-1.5 text-xs font-medium text-white bg-gray-900 rounded-lg hover:bg-gray-800 whitespace-nowrap shrink-0 cursor-pointer"
             >
               <Download className="w-3.5 h-3.5" />
               Download PDF
@@ -84,7 +103,7 @@ export const InvoicePreviewModal: React.FC<InvoicePreviewModalProps> = ({
             <button
               type="button"
               onClick={onClose}
-              className="p-1.5 text-gray-400 hover:text-gray-600 rounded-lg hover:bg-gray-100 cursor-pointer"
+              className="hidden lg:inline-flex p-1.5 text-gray-400 hover:text-gray-600 rounded-lg hover:bg-gray-100 cursor-pointer shrink-0"
               aria-label="Close invoice preview"
             >
               <X className="w-4 h-4" />
@@ -93,8 +112,8 @@ export const InvoicePreviewModal: React.FC<InvoicePreviewModalProps> = ({
         </div>
 
         {/* Scrollable A4 Sheet Canvas */}
-        <div className="flex-1 overflow-y-auto bg-gray-100/90 p-4 sm:p-7">
-          <div className="border border-gray-200 rounded-lg overflow-hidden shadow-sm bg-white max-w-[794px] mx-auto">
+        <div className="flex-1 overflow-y-auto bg-gray-100/90 p-3 sm:p-7">
+          <div className="border border-gray-200 rounded-lg overflow-x-auto shadow-sm bg-white max-w-[794px] mx-auto">
             <InvoiceSheet
               invoice={invoice}
               profile={profile}
