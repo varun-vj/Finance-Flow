@@ -4,7 +4,6 @@ import {
   Download,
   Edit3,
   Eye,
-  LayoutTemplate,
   Plus,
   Search,
   Send,
@@ -14,7 +13,6 @@ import {
 import {
   Contact,
   Invoice,
-  INVOICE_TEMPLATES,
   InvoiceTemplateId,
   StudioIconConfig,
   StudioProfile,
@@ -189,21 +187,6 @@ export const InvoicesView: React.FC<InvoicesViewProps> = ({
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2.5 shrink-0">
-            <div className="relative flex items-center">
-              <LayoutTemplate className="w-3.5 h-3.5 text-gray-400 absolute left-2.5 pointer-events-none" />
-              <select
-                value={template}
-                onChange={(e) => onChangeTemplate(e.target.value as InvoiceTemplateId)}
-                aria-label="Invoice PDF template"
-                className="pl-8 pr-3 py-2 text-xs font-medium text-gray-700 bg-white border border-gray-200 rounded-lg hover:border-gray-300 focus:outline-none cursor-pointer"
-              >
-                {INVOICE_TEMPLATES.map((tpl) => (
-                  <option key={tpl.id} value={tpl.id}>
-                    Template: {tpl.name}
-                  </option>
-                ))}
-              </select>
-            </div>
             <button
               type="button"
               onClick={handleExportCSV}
@@ -610,6 +593,8 @@ export const InvoicesView: React.FC<InvoicesViewProps> = ({
         profile={profile}
         existingInvoice={editingInvoice}
         nextInvoiceNumber={nextInvoiceNumber}
+        template={template}
+        onChangeTemplate={onChangeTemplate}
         onSave={onSaveInvoice}
         onNavigateContacts={onNavigateContacts}
       />

@@ -4,8 +4,10 @@ import {
   BLUEPRINT_LIMITS,
   Contact,
   Invoice,
+  INVOICE_TEMPLATES,
   InvoiceLineItem,
   InvoiceStatus,
+  InvoiceTemplateId,
   StudioProfile,
 } from '../types/finance';
 import {
@@ -21,6 +23,8 @@ interface InvoiceModalProps {
   profile: StudioProfile;
   existingInvoice?: Invoice | null;
   nextInvoiceNumber: string;
+  template?: InvoiceTemplateId;
+  onChangeTemplate?: (tpl: InvoiceTemplateId) => void;
   onSave: (
     data: Omit<Invoice, 'id' | 'ownerId'>,
     existingId?: string
@@ -35,6 +39,8 @@ export const InvoiceModal: React.FC<InvoiceModalProps> = ({
   profile,
   existingInvoice,
   nextInvoiceNumber,
+  template = 'swiss_mono',
+  onChangeTemplate,
   onSave,
   onNavigateContacts,
 }) => {
@@ -307,7 +313,7 @@ export const InvoiceModal: React.FC<InvoiceModalProps> = ({
                 </div>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
                 <div>
                   <label className="block text-xs font-medium text-gray-700 mb-1">
                     Invoice Date
@@ -333,6 +339,25 @@ export const InvoiceModal: React.FC<InvoiceModalProps> = ({
                     placeholder="e.g. Net 14 or 50% Advance"
                     className="w-full px-3 py-2 text-sm border border-gray-200 rounded-lg focus:outline-none focus:border-gray-400"
                   />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-medium text-gray-700 mb-1">
+                    Invoice Template
+                  </label>
+                  <select
+                    value={template}
+                    onChange={(e) =>
+                      onChangeTemplate?.(e.target.value as InvoiceTemplateId)
+                    }
+                    className="w-full px-3 py-2 text-sm border border-gray-200 rounded-lg bg-white focus:outline-none focus:border-gray-400 cursor-pointer"
+                  >
+                    {INVOICE_TEMPLATES.map((tpl) => (
+                      <option key={tpl.id} value={tpl.id}>
+                        {tpl.name}
+                      </option>
+                    ))}
+                  </select>
                 </div>
 
                 <div>
