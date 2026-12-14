@@ -290,10 +290,20 @@ function FinanceFlowShell() {
     };
   }, [authReady, user, pushToast]);
 
+  useEffect(() => {
+    if (!mobileMenuOpen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setMobileMenuOpen(false);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [mobileMenuOpen]);
+
   const handleNavigate = (section: NavSection, selectId?: string) => {
     setActiveNav(section);
     setSelectedRecordId(selectId || null);
     setMobileMenuOpen(false);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
   if (!authReady) {
@@ -512,8 +522,9 @@ function FinanceFlowShell() {
               profile={profile}
               transactions={transactions}
               invoices={invoices}
+              contactCount={contacts.length}
               dateRange={dateRange}
-              onNavigate={(sec) => handleNavigate(sec)}
+              onNavigate={(sec, selectId) => handleNavigate(sec, selectId)}
               onQuickNewInvoice={() => {
                 setCreateInvoiceRequested(true);
                 handleNavigate('invoices');

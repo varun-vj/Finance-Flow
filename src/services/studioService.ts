@@ -110,7 +110,7 @@ export async function clearAllWorkspaceData(uid: string): Promise<void> {
     await deleteSubcollectionDocs(uid, 'transactions');
     await deleteSubcollectionDocs(uid, 'contacts');
     await updateDoc(doc(db, 'users', uid), {
-      sampleInitialized: true,
+      sampleInitialized: false,
       openingBalance: 0,
       updatedAt: serverTimestamp(),
     });

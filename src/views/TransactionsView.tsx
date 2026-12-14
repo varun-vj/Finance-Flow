@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   CheckCircle2,
   Download,
@@ -83,6 +83,8 @@ export const TransactionsView: React.FC<TransactionsViewProps> = ({
   const [editingTx, setEditingTx] = useState<Transaction | null>(null);
   const [saving, setSaving] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
+  const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
+  const detailRef = useRef<HTMLDivElement | null>(null);
 
   // Modal Fields
   const [date, setDate] = useState(todayISO());
@@ -100,6 +102,19 @@ export const TransactionsView: React.FC<TransactionsViewProps> = ({
   useEffect(() => {
     if (initialSelectedId) setSelectedId(initialSelectedId);
   }, [initialSelectedId]);
+
+  useEffect(() => {
+    setConfirmDeleteId(null);
+  }, [selectedId]);
+
+  useEffect(() => {
+    if (!modalOpen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setModalOpen(false);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [modalOpen]);
 
   useEffect(() => {
     if (openCreateOnMount) {
@@ -367,8 +382,18 @@ export const TransactionsView: React.FC<TransactionsViewProps> = ({
                   value={searchText}
                   onChange={(e) => setSearchText(e.target.value)}
                   placeholder="Search..."
-                  className="pl-8 pr-3 py-1.5 text-xs bg-white border border-gray-200 rounded-lg w-40 focus:outline-none focus:border-gray-400"
+                  className="pl-8 pr-7 py-1.5 text-xs bg-white border border-gray-200 rounded-lg w-40 focus:outline-none focus:border-gray-400"
                 />
+                {searchText && (
+                  <button
+                    type="button"
+                    onClick={() => setSearchText('')}
+                    aria-label="Clear search"
+                    className="absolute right-2 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 cursor-pointer"
+                  >
+                    <X className="w-3 h-3" />
+                  </button>
+                )}
               </div>
             </div>
           </div>
@@ -387,18 +412,61 @@ export const TransactionsView: React.FC<TransactionsViewProps> = ({
               <tbody className="divide-y divide-gray-100 text-[13px]">
                 {filtered.length === 0 ? (
                   <tr>
-                    <td colSpan={5} className="py-12 text-center">
-                      <p className="text-sm font-medium text-gray-700">No transactions found</p>
-                      <p className="text-xs text-gray-500 mt-1">
-                        Log a new money-in or money-out entry or widen your date range.
+                    <td colSpan={5} className="py-12 px-4 text-center">
+                      <p className="text-sm font-medium text-gray-700">
+                        {transactions.length === 0
+                          ? 'No transactions logged yet'
+                          : 'No matching transactions'}
                       </p>
+                      <p className="text-xs text-gray-500 mt-1">
+                        {transactions.length === 0
+                          ? 'Log client payments, software tools, or contractor payouts.'
+                          : 'Clear your filters or widen your date range.'}
+                      </p>
+                      <div className="mt-4 flex items-center justify-center gap-2">
+                        {(typeTab !== 'all' ||
+                          categoryFilter !== 'all' ||
+                          statusFilter !== 'all' ||
+                          searchText.trim()) && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setTypeTab('all');
+                              setCategoryFilter('all');
+                              setStatusFilter('all');
+                              setSearchText('');
+                            }}
+                            className="px-3.5 py-1.5 text-xs font-medium text-gray-700 bg-white border border-gray-200 rounded-lg hover:bg-gray-50 cursor-pointer"
+                          >
+                            Clear filters
+                          </button>
+                        )}
+                        <button
+                          type="button"
+                          onClick={() => openModal()}
+                          className="inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-medium text-white bg-gray-900 rounded-lg hover:bg-gray-800 cursor-pointer"
+                        >
+                          <Plus className="w-3.5 h-3.5" />
+                          Log Money In/Out
+                        </button>
+                      </div>
                     </td>
                   </tr>
                 ) : (
                   filtered.map((tx) => (
                     <tr
                       key={tx.id}
-                      onClick={() => setSelectedId(tx.id)}
+                      onClick={() => {
+                        setSelectedId(tx.id);
+                        if (window.innerWidth < 1280) {
+                          setTimeout(() => {
+                            detailRef.current?.scrollIntoView({
+                              behavior: 'smooth',
+                              block: 'nearest',
+                            });
+                          }, 60);
+                        }
+                      }}
                       className={`transition-colors cursor-pointer ${
                         tx.id === selectedTx?.id ? 'bg-gray-50' : 'hover:bg-gray-50/70'
                       }`}
@@ -455,7 +523,10 @@ export const TransactionsView: React.FC<TransactionsViewProps> = ({
 
         {/* Right Detail Drawer */}
         {selectedTx && (
-          <div className="xl:col-span-4 bg-white border border-gray-200 rounded-xl p-5 space-y-5">
+          <div
+            ref={detailRef}
+            className="xl:col-span-4 bg-white border border-gray-200 rounded-xl p-5 space-y-5"
+          >
             <div className="flex items-start justify-between gap-3">
               <div className="flex items-center gap-3 min-w-0">
                 <EntityAvatar name={selectedTx.title} size="md" />
@@ -538,19 +609,39 @@ export const TransactionsView: React.FC<TransactionsViewProps> = ({
                   Edit
                 </button>
 
-                <button
-                  type="button"
-                  onClick={async () => {
-                    await onDeleteTransaction(selectedTx.id);
-                    setSelectedId(null);
-                  }}
-                  className="flex flex-col items-center gap-1 text-[11px] text-gray-400 hover:text-red-600 cursor-pointer ml-auto"
-                >
-                  <span className="w-9 h-9 rounded-full border border-gray-200 flex items-center justify-center hover:bg-red-50 hover:border-red-200">
-                    <Trash2 className="w-4 h-4" />
-                  </span>
-                  Delete
-                </button>
+                {confirmDeleteId === selectedTx.id ? (
+                  <div className="inline-flex items-center gap-1.5 ml-auto">
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        await onDeleteTransaction(selectedTx.id);
+                        setSelectedId(null);
+                        setConfirmDeleteId(null);
+                      }}
+                      className="px-2.5 py-1.5 text-xs font-medium text-white bg-red-600 rounded-lg hover:bg-red-700 cursor-pointer"
+                    >
+                      Confirm
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setConfirmDeleteId(null)}
+                      className="px-2.5 py-1.5 text-xs font-medium text-gray-600 bg-gray-100 rounded-lg hover:bg-gray-200 cursor-pointer"
+                    >
+                      Cancel
+                    </button>
+                  </div>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => setConfirmDeleteId(selectedTx.id)}
+                    className="flex flex-col items-center gap-1 text-[11px] text-gray-400 hover:text-red-600 cursor-pointer ml-auto"
+                  >
+                    <span className="w-9 h-9 rounded-full border border-gray-200 flex items-center justify-center hover:bg-red-50 hover:border-red-200">
+                      <Trash2 className="w-4 h-4" />
+                    </span>
+                    Delete
+                  </button>
+                )}
               </div>
             </div>
 

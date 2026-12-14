@@ -359,9 +359,14 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                 disabled={busyDataAction}
                 onClick={async () => {
                   setBusyDataAction(true);
+                  setErrorMsg('');
                   try {
                     await onClearAllData();
                     setConfirmClear(false);
+                  } catch (err) {
+                    setErrorMsg(
+                      err instanceof Error ? err.message : 'Could not clear workspace data.'
+                    );
                   } finally {
                     setBusyDataAction(false);
                   }

@@ -10,6 +10,7 @@ interface KpiCardProps {
   tooltip?: string;
   invertDelta?: boolean;
   icon?: React.ReactNode;
+  onClick?: () => void;
 }
 
 export const KpiCard: React.FC<KpiCardProps> = ({
@@ -21,6 +22,7 @@ export const KpiCard: React.FC<KpiCardProps> = ({
   tooltip,
   invertDelta = false,
   icon,
+  onClick,
 }) => {
   const [showTip, setShowTip] = useState(false);
 
@@ -29,7 +31,26 @@ export const KpiCard: React.FC<KpiCardProps> = ({
   const isGood = invertDelta ? !isPositive : isPositive;
 
   return (
-    <div className="group relative bg-white border border-gray-200 rounded-xl p-4 flex flex-col justify-between min-w-0">
+    <div
+      onClick={onClick}
+      onKeyDown={
+        onClick
+          ? (e) => {
+              if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                onClick();
+              }
+            }
+          : undefined
+      }
+      role={onClick ? 'button' : undefined}
+      tabIndex={onClick ? 0 : undefined}
+      className={`group relative bg-white border border-gray-200 rounded-xl p-4 flex flex-col justify-between min-w-0 ${
+        onClick
+          ? 'cursor-pointer transition-transform duration-150 hover:-translate-y-0.5 hover:border-gray-300'
+          : ''
+      }`}
+    >
       <div className="flex items-center justify-between gap-2">
         <div className="flex items-center gap-2 min-w-0">
           {icon}
@@ -41,7 +62,10 @@ export const KpiCard: React.FC<KpiCardProps> = ({
               type="button"
               onMouseEnter={() => setShowTip(true)}
               onMouseLeave={() => setShowTip(false)}
-              onClick={() => setShowTip((v) => !v)}
+              onClick={(e) => {
+                e.stopPropagation();
+                setShowTip((v) => !v);
+              }}
               className="text-gray-400 hover:text-gray-600 transition-colors cursor-pointer"
               aria-label={`Info about ${title}`}
             >

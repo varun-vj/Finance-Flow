@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   CalendarClock,
   CheckCircle2,
@@ -65,6 +65,8 @@ export const BillsView: React.FC<BillsViewProps> = ({
   const [modalOpen, setModalOpen] = useState(false);
   const [editingBill, setEditingBill] = useState<Bill | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
+  const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
+  const detailRef = useRef<HTMLDivElement | null>(null);
 
   // Modal Form State
   const [billNumber, setBillNumber] = useState('');
@@ -82,6 +84,19 @@ export const BillsView: React.FC<BillsViewProps> = ({
   useEffect(() => {
     if (initialSelectedId) setSelectedId(initialSelectedId);
   }, [initialSelectedId]);
+
+  useEffect(() => {
+    setConfirmDeleteId(null);
+  }, [selectedId]);
+
+  useEffect(() => {
+    if (!modalOpen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setModalOpen(false);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [modalOpen]);
 
   const vendors = useMemo(
     () => contacts.filter((c) => c.type === 'vendor'),
@@ -273,8 +288,18 @@ export const BillsView: React.FC<BillsViewProps> = ({
                   value={searchText}
                   onChange={(e) => setSearchText(e.target.value)}
                   placeholder="Search bill or vendor..."
-                  className="pl-8 pr-3 py-1.5 text-xs bg-white border border-gray-200 rounded-lg w-48 focus:outline-none focus:border-gray-400"
+                  className="pl-8 pr-7 py-1.5 text-xs bg-white border border-gray-200 rounded-lg w-48 focus:outline-none focus:border-gray-400"
                 />
+                {searchText && (
+                  <button
+                    type="button"
+                    onClick={() => setSearchText('')}
+                    aria-label="Clear search"
+                    className="absolute right-2 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 cursor-pointer"
+                  >
+                    <X className="w-3 h-3" />
+                  </button>
+                )}
               </div>
             </div>
           </div>
@@ -294,18 +319,55 @@ export const BillsView: React.FC<BillsViewProps> = ({
               <tbody className="divide-y divide-gray-100 text-[13px]">
                 {filtered.length === 0 ? (
                   <tr>
-                    <td colSpan={6} className="py-12 text-center">
-                      <p className="text-sm font-medium text-gray-700">No vendor bills found</p>
-                      <p className="text-xs text-gray-500 mt-1">
-                        Log a software subscription or contractor invoice to track outgoing bills.
+                    <td colSpan={6} className="py-12 px-4 text-center">
+                      <p className="text-sm font-medium text-gray-700">
+                        {bills.length === 0 ? 'No vendor bills added yet' : 'No matching bills'}
                       </p>
+                      <p className="text-xs text-gray-500 mt-1">
+                        {bills.length === 0
+                          ? 'Log a software subscription or contractor invoice to track outgoing bills.'
+                          : 'Try clearing your filters or switching bill status tabs.'}
+                      </p>
+                      <div className="mt-4 flex items-center justify-center gap-2">
+                        {(tab !== 'all' || categoryFilter !== 'all' || searchText.trim()) && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setTab('all');
+                              setCategoryFilter('all');
+                              setSearchText('');
+                            }}
+                            className="px-3.5 py-1.5 text-xs font-medium text-gray-700 bg-white border border-gray-200 rounded-lg hover:bg-gray-50 cursor-pointer"
+                          >
+                            Clear filters
+                          </button>
+                        )}
+                        <button
+                          type="button"
+                          onClick={() => openModal()}
+                          className="inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-medium text-white bg-gray-900 rounded-lg hover:bg-gray-800 cursor-pointer"
+                        >
+                          <Plus className="w-3.5 h-3.5" />
+                          Add First Bill
+                        </button>
+                      </div>
                     </td>
                   </tr>
                 ) : (
                   filtered.map((bill) => (
                     <tr
                       key={bill.id}
-                      onClick={() => setSelectedId(bill.id)}
+                      onClick={() => {
+                        setSelectedId(bill.id);
+                        if (window.innerWidth < 1280) {
+                          setTimeout(() => {
+                            detailRef.current?.scrollIntoView({
+                              behavior: 'smooth',
+                              block: 'nearest',
+                            });
+                          }, 60);
+                        }
+                      }}
                       className={`transition-colors cursor-pointer ${
                         bill.id === selectedBill?.id ? 'bg-gray-50' : 'hover:bg-gray-50/70'
                       }`}
@@ -348,7 +410,10 @@ export const BillsView: React.FC<BillsViewProps> = ({
 
         {/* Right Drawer */}
         {selectedBill && (
-          <div className="xl:col-span-4 bg-white border border-gray-200 rounded-xl p-5 space-y-5">
+          <div
+            ref={detailRef}
+            className="xl:col-span-4 bg-white border border-gray-200 rounded-xl p-5 space-y-5"
+          >
             <div className="flex items-start justify-between gap-3">
               <div>
                 <p className="text-xs text-gray-500">Vendor Bill</p>
@@ -427,22 +492,43 @@ export const BillsView: React.FC<BillsViewProps> = ({
                   </>
                 )}
 
-                <button
-                  type="button"
-                  onClick={async () => {
-                    setBusyId(selectedBill.id);
-                    try {
-                      await onDeleteBill(selectedBill.id);
-                      setSelectedId(null);
-                    } finally {
-                      setBusyId(null);
-                    }
-                  }}
-                  className="p-2 text-gray-400 hover:text-red-600 rounded-lg hover:bg-red-50 cursor-pointer ml-auto"
-                  aria-label="Delete bill"
-                >
-                  <Trash2 className="w-3.5 h-3.5" />
-                </button>
+                {confirmDeleteId === selectedBill.id ? (
+                  <div className="inline-flex items-center gap-1.5 ml-auto">
+                    <button
+                      type="button"
+                      disabled={busyId === selectedBill.id}
+                      onClick={async () => {
+                        setBusyId(selectedBill.id);
+                        try {
+                          await onDeleteBill(selectedBill.id);
+                          setSelectedId(null);
+                          setConfirmDeleteId(null);
+                        } finally {
+                          setBusyId(null);
+                        }
+                      }}
+                      className="px-2.5 py-1.5 text-xs font-medium text-white bg-red-600 rounded-lg hover:bg-red-700 cursor-pointer"
+                    >
+                      Confirm
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setConfirmDeleteId(null)}
+                      className="px-2.5 py-1.5 text-xs font-medium text-gray-600 bg-gray-100 rounded-lg hover:bg-gray-200 cursor-pointer"
+                    >
+                      Cancel
+                    </button>
+                  </div>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => setConfirmDeleteId(selectedBill.id)}
+                    className="p-2 text-gray-400 hover:text-red-600 rounded-lg hover:bg-red-50 cursor-pointer ml-auto"
+                    aria-label="Delete bill"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" />
+                  </button>
+                )}
               </div>
             </div>
 

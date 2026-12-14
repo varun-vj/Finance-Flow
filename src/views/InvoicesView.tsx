@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   CheckCircle2,
   Download,
@@ -78,10 +78,16 @@ export const InvoicesView: React.FC<InvoicesViewProps> = ({
   const [previewOpen, setPreviewOpen] = useState(false);
   const [editingInvoice, setEditingInvoice] = useState<Invoice | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
+  const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
+  const detailRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
     if (initialSelectedId) setSelectedId(initialSelectedId);
   }, [initialSelectedId]);
+
+  useEffect(() => {
+    setConfirmDeleteId(null);
+  }, [selectedId]);
 
   useEffect(() => {
     if (openCreateOnMount) {
@@ -281,8 +287,18 @@ export const InvoicesView: React.FC<InvoicesViewProps> = ({
                   value={searchText}
                   onChange={(e) => setSearchText(e.target.value)}
                   placeholder="Search invoice or client..."
-                  className="pl-8 pr-3 py-1.5 text-xs bg-white border border-gray-200 rounded-lg w-48 focus:outline-none focus:border-gray-400"
+                  className="pl-8 pr-7 py-1.5 text-xs bg-white border border-gray-200 rounded-lg w-48 focus:outline-none focus:border-gray-400"
                 />
+                {searchText && (
+                  <button
+                    type="button"
+                    onClick={() => setSearchText('')}
+                    aria-label="Clear search"
+                    className="absolute right-2 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 cursor-pointer"
+                  >
+                    <X className="w-3 h-3" />
+                  </button>
+                )}
               </div>
             </div>
 
@@ -301,11 +317,40 @@ export const InvoicesView: React.FC<InvoicesViewProps> = ({
                 <tbody className="divide-y divide-gray-100 text-[13px]">
                   {filtered.length === 0 ? (
                     <tr>
-                      <td colSpan={5} className="py-12 text-center">
-                        <p className="text-sm font-medium text-gray-700">No invoices found</p>
-                        <p className="text-xs text-gray-500 mt-1">
-                          Create a new invoice or clear your active search filters.
+                      <td colSpan={5} className="py-12 px-4 text-center">
+                        <p className="text-sm font-medium text-gray-700">
+                          {invoices.length === 0 ? 'No invoices created yet' : 'No matching invoices'}
                         </p>
+                        <p className="text-xs text-gray-500 mt-1">
+                          {invoices.length === 0
+                            ? 'Create your first studio invoice to preview templates and export A4 PDFs.'
+                            : 'Try clearing your search or switching status tabs.'}
+                        </p>
+                        <div className="mt-4 flex items-center justify-center gap-2">
+                          {(tab !== 'all' || searchText.trim()) && (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setTab('all');
+                                setSearchText('');
+                              }}
+                              className="px-3.5 py-1.5 text-xs font-medium text-gray-700 bg-white border border-gray-200 rounded-lg hover:bg-gray-50 cursor-pointer"
+                            >
+                              Clear filters
+                            </button>
+                          )}
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setEditingInvoice(null);
+                              setModalOpen(true);
+                            }}
+                            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-medium text-white bg-gray-900 rounded-lg hover:bg-gray-800 cursor-pointer"
+                          >
+                            <Plus className="w-3.5 h-3.5" />
+                            Create First Invoice
+                          </button>
+                        </div>
                       </td>
                     </tr>
                   ) : (
@@ -314,7 +359,17 @@ export const InvoicesView: React.FC<InvoicesViewProps> = ({
                       return (
                         <tr
                           key={inv.id}
-                          onClick={() => setSelectedId(inv.id)}
+                          onClick={() => {
+                            setSelectedId(inv.id);
+                            if (window.innerWidth < 1280) {
+                              setTimeout(() => {
+                                detailRef.current?.scrollIntoView({
+                                  behavior: 'smooth',
+                                  block: 'nearest',
+                                });
+                              }, 60);
+                            }
+                          }}
                           className={`transition-colors cursor-pointer ${
                             active ? 'bg-gray-50' : 'hover:bg-gray-50/70'
                           }`}
@@ -355,7 +410,10 @@ export const InvoicesView: React.FC<InvoicesViewProps> = ({
 
           {/* Right Split Detail Drawer */}
           {selectedInvoice && selectedTotals && (
-            <div className="xl:col-span-5 bg-white border border-gray-200 rounded-xl p-5 space-y-5">
+            <div
+              ref={detailRef}
+              className="xl:col-span-5 bg-white border border-gray-200 rounded-xl p-5 space-y-5"
+            >
               <div className="flex items-start justify-between gap-3">
                 <div>
                   <p className="text-xs text-gray-500">Invoice</p>
@@ -466,22 +524,43 @@ export const InvoicesView: React.FC<InvoicesViewProps> = ({
                       <Edit3 className="w-3.5 h-3.5" />
                     </button>
                   )}
-                  <button
-                    type="button"
-                    onClick={async () => {
-                      setBusyId(selectedInvoice.id);
-                      try {
-                        await onDeleteInvoice(selectedInvoice.id);
-                        setSelectedId(null);
-                      } finally {
-                        setBusyId(null);
-                      }
-                    }}
-                    className="inline-flex items-center gap-1 px-2.5 py-2 text-xs font-medium text-gray-400 hover:text-red-600 rounded-lg hover:bg-red-50 cursor-pointer ml-auto"
-                    aria-label="Delete invoice"
-                  >
-                    <Trash2 className="w-3.5 h-3.5" />
-                  </button>
+                  {confirmDeleteId === selectedInvoice.id ? (
+                    <div className="inline-flex items-center gap-1.5 ml-auto">
+                      <button
+                        type="button"
+                        disabled={busyId === selectedInvoice.id}
+                        onClick={async () => {
+                          setBusyId(selectedInvoice.id);
+                          try {
+                            await onDeleteInvoice(selectedInvoice.id);
+                            setSelectedId(null);
+                            setConfirmDeleteId(null);
+                          } finally {
+                            setBusyId(null);
+                          }
+                        }}
+                        className="px-2.5 py-1.5 text-xs font-medium text-white bg-red-600 rounded-lg hover:bg-red-700 cursor-pointer"
+                      >
+                        Confirm
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setConfirmDeleteId(null)}
+                        className="px-2.5 py-1.5 text-xs font-medium text-gray-600 bg-gray-100 rounded-lg hover:bg-gray-200 cursor-pointer"
+                      >
+                        Cancel
+                      </button>
+                    </div>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => setConfirmDeleteId(selectedInvoice.id)}
+                      className="inline-flex items-center gap-1 px-2.5 py-2 text-xs font-medium text-gray-400 hover:text-red-600 rounded-lg hover:bg-red-50 cursor-pointer ml-auto"
+                      aria-label="Delete invoice"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                    </button>
+                  )}
                 </div>
               </div>
 

@@ -1,5 +1,5 @@
 import React, { useMemo } from 'react';
-import { Plus, FileText } from 'lucide-react';
+import { ChevronRight, FileText, Plus, Users } from 'lucide-react';
 import {
   DateRangeKey,
   Invoice,
@@ -8,12 +8,15 @@ import {
   Transaction,
 } from '../types/finance';
 import {
+  formatDateShort,
   formatINR,
   getDateRangeBounds,
   getGreeting,
+  getTrailingMonthKeys,
   isDateInRange,
 } from '../utils/formatters';
 import { KpiCard } from '../components/KpiCard';
+import { EntityAvatar } from '../components/BrandMark';
 import { Polished3DIcon } from '../components/Polished3DIcons';
 import {
   MonthlyRevExpPoint,
@@ -29,8 +32,9 @@ interface OverviewViewProps {
   profile: StudioProfile;
   transactions: Transaction[];
   invoices: Invoice[];
+  contactCount: number;
   dateRange: DateRangeKey;
-  onNavigate: (section: NavSection) => void;
+  onNavigate: (section: NavSection, selectId?: string) => void;
   onQuickNewInvoice: () => void;
   onQuickNewTransaction: () => void;
 }
@@ -39,6 +43,7 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
   profile,
   transactions,
   invoices,
+  contactCount,
   dateRange,
   onNavigate,
   onQuickNewInvoice,
@@ -56,9 +61,9 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
       .reduce((sum, t) => sum + t.amount, 0);
     const netProfit = totalRevenue - totalExpenses;
 
-    const openInvoices = invoices.filter(
-      (i) => i.status === 'due' || i.status === 'overdue'
-    );
+    const openInvoices = invoices
+      .filter((i) => i.status === 'due' || i.status === 'overdue')
+      .sort((a, b) => b.issueDate.localeCompare(a.issueDate));
     const outstandingIncome = openInvoices.reduce((sum, i) => sum + i.total, 0);
 
     const allIncome = transactions
@@ -69,20 +74,9 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
       .reduce((sum, t) => sum + t.amount, 0);
     const cashBalance = profile.openingBalance + allIncome - allExpense;
 
-    // Build monthly buckets across all active months in transactions (or Apr–Dec 2026 baseline)
+    // Dynamic 9-month trailing window + any extra transaction months
     const monthMap = new Map<string, { revenue: number; expense: number }>();
-    const baselineMonths = [
-      '2026-04',
-      '2026-05',
-      '2026-06',
-      '2026-07',
-      '2026-08',
-      '2026-09',
-      '2026-10',
-      '2026-11',
-      '2026-12',
-    ];
-    for (const m of baselineMonths) {
+    for (const m of getTrailingMonthKeys(9)) {
       monthMap.set(m, { revenue: 0, expense: 0 });
     }
     for (const tx of transactions) {
@@ -96,6 +90,7 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
 
     const monthlySeries: MonthlyRevExpPoint[] = Array.from(monthMap.entries())
       .sort(([a], [b]) => a.localeCompare(b))
+      .slice(-9)
       .map(([monthKey, val]) => ({
         monthKey,
         revenue: val.revenue,
@@ -117,18 +112,26 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
       net: p.revenue - p.expense,
     }));
 
+    const recentTransactions = [...transactions]
+      .sort((a, b) => b.date.localeCompare(a.date))
+      .slice(0, 5);
+
     return {
       totalRevenue,
       totalExpenses,
       netProfit,
       outstandingIncome,
+      openInvoices: openInvoices.slice(0, 5),
       openInvoiceCount: openInvoices.length,
       cashBalance,
       monthlySeries,
       expenseSlices: assignCategoryColors(sortedCats),
       trendPoints,
+      recentTransactions,
     };
   }, [transactions, invoices, dateRange, profile.openingBalance]);
+
+  const isBlankWorkspace = invoices.length === 0 && transactions.length === 0;
 
   return (
     <div className="space-y-5">
@@ -139,7 +142,7 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
             {getGreeting()}, {profile.ownerName.split(' ')[0]}
           </h1>
           <p className="text-sm text-gray-500 mt-0.5">
-            Here&apos;s what&apos;s happening with {profile.studioName} · {rangeLabel}
+            {profile.studioName} · {rangeLabel}
           </p>
         </div>
 
@@ -162,6 +165,40 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
           </button>
         </div>
       </div>
+
+      {/* First-Run Empty Guidance Strip */}
+      {isBlankWorkspace && (
+        <div className="bg-white border border-gray-200 rounded-xl p-5 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+          <div className="space-y-1">
+            <h2 className="text-sm font-semibold text-gray-900">
+              Your studio ledger is ready
+            </h2>
+            <p className="text-xs text-gray-500">
+              {contactCount === 0
+                ? 'Start by adding a client contact, then create your first invoice or log a payment.'
+                : 'You have contacts set up. Create your first invoice or record studio income and expenses.'}
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={() => onNavigate('contacts')}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium text-gray-700 bg-gray-50 border border-gray-200 rounded-lg hover:bg-gray-100 whitespace-nowrap cursor-pointer"
+            >
+              <Users className="w-3.5 h-3.5" />
+              {contactCount === 0 ? 'Add First Client' : 'Manage Contacts'}
+            </button>
+            <button
+              type="button"
+              onClick={onQuickNewInvoice}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium text-white bg-gray-900 rounded-lg hover:bg-gray-800 whitespace-nowrap cursor-pointer"
+            >
+              <FileText className="w-3.5 h-3.5" />
+              Create Invoice
+            </button>
+          </div>
+        </div>
+      )}
 
       {/* 5-card KPI Strip */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3.5">
@@ -191,42 +228,149 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
           tooltip="Total Revenue minus Total Expenses for the selected period."
           icon={<Polished3DIcon kind="profit" size={26} />}
         />
-        <div
+        <KpiCard
+          title="Outstanding Income"
+          value={formatINR(metrics.outstandingIncome)}
+          subtext={`${metrics.openInvoiceCount} open ${
+            metrics.openInvoiceCount === 1 ? 'invoice' : 'invoices'
+          }`}
+          tooltip="Sum of all Due and Overdue client invoices awaiting payment."
+          icon={<Polished3DIcon kind="outstanding" size={26} />}
           onClick={() => onNavigate('invoices')}
-          className="cursor-pointer transition-transform duration-150 hover:-translate-y-0.5"
-        >
-          <KpiCard
-            title="Outstanding Income"
-            value={formatINR(metrics.outstandingIncome)}
-            subtext={`${metrics.openInvoiceCount} open ${
-              metrics.openInvoiceCount === 1 ? 'invoice' : 'invoices'
-            }`}
-            tooltip="Sum of all Due and Overdue client invoices awaiting payment."
-            icon={<Polished3DIcon kind="outstanding" size={26} />}
-          />
-        </div>
-        <div
+        />
+        <KpiCard
+          title="Cash Balance"
+          value={formatINR(metrics.cashBalance)}
+          subtext="Opening + cumulative net"
+          tooltip="Studio bank balance including opening balance and all recorded inflows/outflows."
+          icon={<Polished3DIcon kind="vault" size={26} ambient />}
           onClick={() => onNavigate('cashflow')}
-          className="cursor-pointer transition-transform duration-150 hover:-translate-y-0.5"
-        >
-          <KpiCard
-            title="Cash Balance"
-            value={formatINR(metrics.cashBalance)}
-            subtext="Opening + cumulative net"
-            tooltip="Studio bank balance including opening balance and all recorded inflows/outflows."
-            icon={<Polished3DIcon kind="vault" size={26} ambient />}
-          />
-        </div>
+        />
       </div>
 
       {/* Revenue & Expense Grouped Bar Chart */}
       <RevenueExpenseChart data={metrics.monthlySeries} />
 
-      {/* Bottom 2-column charts */}
+      {/* Middle 2-column charts */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
         <ExpenseDonutChart slices={metrics.expenseSlices} periodLabel={rangeLabel} />
         <CashFlowTrendChart data={metrics.trendPoints} />
       </div>
+
+      {/* Bottom Actionable Activity Strip */}
+      {!isBlankWorkspace && (
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          {/* Open Client Invoices */}
+          <div className="bg-white border border-gray-200 rounded-xl overflow-hidden">
+            <div className="px-5 py-3.5 border-b border-gray-200 flex items-center justify-between gap-2">
+              <h2 className="text-sm font-semibold text-gray-900">
+                Invoices Awaiting Payment
+              </h2>
+              <button
+                type="button"
+                onClick={() => onNavigate('invoices')}
+                className="inline-flex items-center gap-0.5 text-xs font-medium text-gray-500 hover:text-gray-900 cursor-pointer"
+              >
+                View all <ChevronRight className="w-3.5 h-3.5" />
+              </button>
+            </div>
+            {metrics.openInvoices.length === 0 ? (
+              <div className="px-5 py-8 text-center text-xs text-gray-500">
+                All issued invoices are settled.
+              </div>
+            ) : (
+              <div className="divide-y divide-gray-100">
+                {metrics.openInvoices.map((inv) => (
+                  <button
+                    key={inv.id}
+                    type="button"
+                    onClick={() => onNavigate('invoices', inv.id)}
+                    className="w-full px-5 py-3 flex items-center justify-between gap-3 hover:bg-gray-50 transition-colors text-left cursor-pointer"
+                  >
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      <EntityAvatar name={inv.contactCompany} size="sm" />
+                      <div className="min-w-0">
+                        <p className="text-xs font-semibold text-gray-900 truncate">
+                          {inv.contactCompany}
+                        </p>
+                        <p className="text-[11px] text-gray-500 truncate">
+                          {inv.invoiceNumber} · {formatDateShort(inv.issueDate)}
+                        </p>
+                      </div>
+                    </div>
+                    <div className="text-right shrink-0">
+                      <p className="text-xs font-mono tabular-nums font-semibold text-gray-900">
+                        {formatINR(inv.total)}
+                      </p>
+                      <p
+                        className={`text-[11px] font-medium ${
+                          inv.status === 'overdue' ? 'text-red-600' : 'text-amber-700'
+                        }`}
+                      >
+                        {inv.status === 'overdue' ? 'Overdue' : 'Due'}
+                      </p>
+                    </div>
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+
+          {/* Recent Transactions */}
+          <div className="bg-white border border-gray-200 rounded-xl overflow-hidden">
+            <div className="px-5 py-3.5 border-b border-gray-200 flex items-center justify-between gap-2">
+              <h2 className="text-sm font-semibold text-gray-900">Recent Ledger Activity</h2>
+              <button
+                type="button"
+                onClick={() => onNavigate('transactions')}
+                className="inline-flex items-center gap-0.5 text-xs font-medium text-gray-500 hover:text-gray-900 cursor-pointer"
+              >
+                View all <ChevronRight className="w-3.5 h-3.5" />
+              </button>
+            </div>
+            {metrics.recentTransactions.length === 0 ? (
+              <div className="px-5 py-8 text-center text-xs text-gray-500">
+                No transactions logged yet.
+              </div>
+            ) : (
+              <div className="divide-y divide-gray-100">
+                {metrics.recentTransactions.map((tx) => (
+                  <button
+                    key={tx.id}
+                    type="button"
+                    onClick={() => onNavigate('transactions', tx.id)}
+                    className="w-full px-5 py-3 flex items-center justify-between gap-3 hover:bg-gray-50 transition-colors text-left cursor-pointer"
+                  >
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      <EntityAvatar name={tx.title} size="sm" />
+                      <div className="min-w-0">
+                        <p className="text-xs font-semibold text-gray-900 truncate">
+                          {tx.title}
+                        </p>
+                        <p className="text-[11px] text-gray-500 truncate">
+                          {tx.category} · {formatDateShort(tx.date)}
+                        </p>
+                      </div>
+                    </div>
+                    <span
+                      className={`text-xs font-mono tabular-nums font-semibold shrink-0 ${
+                        tx.type === 'income'
+                          ? 'text-emerald-600'
+                          : tx.type === 'expense'
+                            ? 'text-red-600'
+                            : 'text-gray-700'
+                      }`}
+                    >
+                      {tx.type === 'income' ? '+' : tx.type === 'expense' ? '-' : ''}
+                      {formatINR(tx.amount)}
+                    </span>
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+        </div>
+      )}
     </div>
   );
 };

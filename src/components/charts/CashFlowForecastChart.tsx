@@ -26,8 +26,8 @@ export const CashFlowForecastChart: React.FC<{ data: ForecastPoint[] }> = ({ dat
     <div className="bg-white border border-gray-200 rounded-xl p-5 flex flex-col justify-between">
       <div className="flex items-center justify-between gap-2 mb-4">
         <h2 className="text-base font-semibold text-gray-900">Cash Flow Forecast</h2>
-        <span className="text-xs font-medium text-gray-500 border border-gray-200 rounded-lg px-2.5 py-1 whitespace-nowrap shrink-0">
-          6 months
+        <span className="text-xs text-gray-500 whitespace-nowrap shrink-0">
+          6-month outlook
         </span>
       </div>
 

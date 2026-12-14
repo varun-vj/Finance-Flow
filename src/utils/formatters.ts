@@ -205,3 +205,27 @@ export function daysUntil(isoDate: string): number {
   const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
   return Math.round((target.getTime() - today.getTime()) / (1000 * 60 * 60 * 24));
 }
+
+export function getTrailingMonthKeys(count = 9, referenceDate = new Date()): string[] {
+  const keys: string[] = [];
+  const baseYear = referenceDate.getFullYear();
+  const baseMonth = referenceDate.getMonth();
+  for (let i = count - 1; i >= 0; i--) {
+    const dt = new Date(baseYear, baseMonth - i, 1);
+    const y = dt.getFullYear();
+    const m = String(dt.getMonth() + 1).padStart(2, '0');
+    keys.push(`${y}-${m}`);
+  }
+  return keys;
+}
+
+export function getNextMonthLabels(lastMonthKey: string, count = 3): string[] {
+  const [y, m] = lastMonthKey.split('-').map(Number);
+  const anchor = y && m ? new Date(y, m - 1, 1) : new Date();
+  const labels: string[] = [];
+  for (let i = 1; i <= count; i++) {
+    const dt = new Date(anchor.getFullYear(), anchor.getMonth() + i, 1);
+    labels.push(dt.toLocaleDateString('en-US', { month: 'short' }));
+  }
+  return labels;
+}

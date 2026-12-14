@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { Edit3, Plus, Search, Trash2, X } from 'lucide-react';
 import {
   Bill,
@@ -34,6 +34,7 @@ export const ContactsView: React.FC<ContactsViewProps> = ({
   const [editing, setEditing] = useState<Contact | null>(null);
   const [saving, setSaving] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
+  const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
 
   // Form state
   const [name, setName] = useState('');
@@ -45,6 +46,15 @@ export const ContactsView: React.FC<ContactsViewProps> = ({
   const [address, setAddress] = useState('');
   const [paymentTermsDays, setPaymentTermsDays] = useState(14);
   const [notes, setNotes] = useState('');
+
+  useEffect(() => {
+    if (!modalOpen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setModalOpen(false);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [modalOpen]);
 
   const openModal = (existing?: Contact) => {
     setErrorMsg('');
@@ -193,8 +203,18 @@ export const ContactsView: React.FC<ContactsViewProps> = ({
               value={searchText}
               onChange={(e) => setSearchText(e.target.value)}
               placeholder="Search name, company, location..."
-              className="pl-8 pr-3 py-1.5 text-xs bg-white border border-gray-200 rounded-lg w-56 focus:outline-none focus:border-gray-400"
+              className="pl-8 pr-7 py-1.5 text-xs bg-white border border-gray-200 rounded-lg w-56 focus:outline-none focus:border-gray-400"
             />
+            {searchText && (
+              <button
+                type="button"
+                onClick={() => setSearchText('')}
+                aria-label="Clear search"
+                className="absolute right-2 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 cursor-pointer"
+              >
+                <X className="w-3 h-3" />
+              </button>
+            )}
           </div>
         </div>
 
@@ -213,11 +233,37 @@ export const ContactsView: React.FC<ContactsViewProps> = ({
             <tbody className="divide-y divide-gray-100 text-[13px]">
               {filtered.length === 0 ? (
                 <tr>
-                  <td colSpan={6} className="py-12 text-center">
-                    <p className="text-sm font-medium text-gray-700">No contacts found</p>
-                    <p className="text-xs text-gray-500 mt-1">
-                      Add a design client or contractor vendor to start invoicing.
+                  <td colSpan={6} className="py-12 px-4 text-center">
+                    <p className="text-sm font-medium text-gray-700">
+                      {contacts.length === 0 ? 'No contacts added yet' : 'No matching contacts'}
                     </p>
+                    <p className="text-xs text-gray-500 mt-1">
+                      {contacts.length === 0
+                        ? 'Add a design client or contractor vendor to start invoicing.'
+                        : 'Clear your search or switch role tabs.'}
+                    </p>
+                    <div className="mt-4 flex items-center justify-center gap-2">
+                      {(tab !== 'all' || searchText.trim()) && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setTab('all');
+                            setSearchText('');
+                          }}
+                          className="px-3.5 py-1.5 text-xs font-medium text-gray-700 bg-white border border-gray-200 rounded-lg hover:bg-gray-50 cursor-pointer"
+                        >
+                          Clear filters
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        onClick={() => openModal()}
+                        className="inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-medium text-white bg-gray-900 rounded-lg hover:bg-gray-800 cursor-pointer"
+                      >
+                        <Plus className="w-3.5 h-3.5" />
+                        Add First Contact
+                      </button>
+                    </div>
                   </td>
                 </tr>
               ) : (
@@ -245,22 +291,46 @@ export const ContactsView: React.FC<ContactsViewProps> = ({
                       {formatINR(volumeByContact.get(c.id) || 0)}
                     </td>
                     <td className="py-3 px-4 text-right whitespace-nowrap">
-                      <button
-                        type="button"
-                        onClick={() => openModal(c)}
-                        className="p-1.5 text-gray-500 hover:text-gray-900 rounded hover:bg-gray-100 cursor-pointer"
-                        aria-label={`Edit ${c.company}`}
-                      >
-                        <Edit3 className="w-3.5 h-3.5" />
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => onDeleteContact(c.id)}
-                        className="p-1.5 text-gray-400 hover:text-red-600 rounded hover:bg-red-50 ml-1 cursor-pointer"
-                        aria-label={`Delete ${c.company}`}
-                      >
-                        <Trash2 className="w-3.5 h-3.5" />
-                      </button>
+                      {confirmDeleteId === c.id ? (
+                        <div className="inline-flex items-center gap-1">
+                          <button
+                            type="button"
+                            onClick={async () => {
+                              await onDeleteContact(c.id);
+                              setConfirmDeleteId(null);
+                            }}
+                            className="px-2 py-1 text-[11px] font-medium text-white bg-red-600 rounded hover:bg-red-700 cursor-pointer"
+                          >
+                            Confirm
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setConfirmDeleteId(null)}
+                            className="px-2 py-1 text-[11px] font-medium text-gray-600 bg-gray-100 rounded hover:bg-gray-200 cursor-pointer"
+                          >
+                            Cancel
+                          </button>
+                        </div>
+                      ) : (
+                        <>
+                          <button
+                            type="button"
+                            onClick={() => openModal(c)}
+                            className="p-1.5 text-gray-500 hover:text-gray-900 rounded hover:bg-gray-100 cursor-pointer"
+                            aria-label={`Edit ${c.company}`}
+                          >
+                            <Edit3 className="w-3.5 h-3.5" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setConfirmDeleteId(c.id)}
+                            className="p-1.5 text-gray-400 hover:text-red-600 rounded hover:bg-red-50 ml-1 cursor-pointer"
+                            aria-label={`Delete ${c.company}`}
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
+                        </>
+                      )}
                     </td>
                   </tr>
                 ))

@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { Download, LayoutTemplate, X } from 'lucide-react';
 import {
   Invoice,
@@ -32,6 +32,15 @@ export const InvoicePreviewModal: React.FC<InvoicePreviewModalProps> = ({
   onDownloadPdf,
   onClose,
 }) => {
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [open, onClose]);
+
   if (!open || !invoice) return null;
 
   return (

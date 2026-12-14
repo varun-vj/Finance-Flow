@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { ChevronRight, Search } from 'lucide-react';
+import { ChevronRight, Search, X } from 'lucide-react';
 import {
   Bill,
   DateRangeKey,
@@ -12,6 +12,8 @@ import {
   formatDateShort,
   formatINR,
   getDateRangeBounds,
+  getNextMonthLabels,
+  getTrailingMonthKeys,
   isDateInRange,
 } from '../utils/formatters';
 import { KpiCard } from '../components/KpiCard';
@@ -81,22 +83,13 @@ export const CashFlowView: React.FC<CashFlowViewProps> = ({
       })
       .reverse();
 
-    // Monthly combo points across FY months
+    // Dynamic trailing 9-month combo points + any extra transaction months
     const monthBuckets = new Map<string, { inflow: number; outflow: number }>();
-    const baseMonths = [
-      '2026-04',
-      '2026-05',
-      '2026-06',
-      '2026-07',
-      '2026-08',
-      '2026-09',
-      '2026-10',
-      '2026-11',
-      '2026-12',
-    ];
-    for (const m of baseMonths) monthBuckets.set(m, { inflow: 0, outflow: 0 });
+    const trailingKeys = getTrailingMonthKeys(9);
+    for (const m of trailingKeys) monthBuckets.set(m, { inflow: 0, outflow: 0 });
     for (const tx of sortedAsc) {
       const mKey = tx.date.slice(0, 7);
+      if (!mKey) continue;
       const cur = monthBuckets.get(mKey) || { inflow: 0, outflow: 0 };
       if (tx.type === 'income') cur.inflow += tx.amount;
       if (tx.type === 'expense') cur.outflow += tx.amount;
@@ -114,24 +107,30 @@ export const CashFlowView: React.FC<CashFlowViewProps> = ({
           outflow: val.outflow,
           endingBalance: balCursor,
         };
-      });
+      })
+      .slice(-9);
 
     // 6-month forecast: last 3 actual months + next 3 projected months
     const recent3 = comboSeries.slice(-3);
+    const activeRecent = recent3.filter((p) => p.inflow > 0 || p.outflow > 0);
     const avgMonthlyInflow =
-      recent3.length > 0
-        ? recent3.reduce((s, p) => s + p.inflow, 0) / recent3.length
-        : 150000;
+      activeRecent.length > 0
+        ? activeRecent.reduce((s, p) => s + p.inflow, 0) / activeRecent.length
+        : 0;
     const avgMonthlyOutflow =
-      recent3.length > 0
-        ? recent3.reduce((s, p) => s + p.outflow, 0) / recent3.length
-        : 45000;
+      activeRecent.length > 0
+        ? activeRecent.reduce((s, p) => s + p.outflow, 0) / activeRecent.length
+        : 0;
     const pendingInflow = invoices
       .filter((i) => i.status === 'due' || i.status === 'overdue')
       .reduce((s, i) => s + i.total, 0);
     const pendingBills = bills
       .filter((b) => b.status === 'scheduled' || b.status === 'approval' || b.status === 'overdue')
       .reduce((s, b) => s + b.amount, 0);
+
+    const lastMonthKey =
+      recent3[recent3.length - 1]?.monthKey || trailingKeys[trailingKeys.length - 1];
+    const [nextM1, nextM2, nextM3] = getNextMonthLabels(lastMonthKey, 3);
 
     const forecastData: ForecastPoint[] = [
       ...recent3.map((p) => ({
@@ -144,17 +143,17 @@ export const CashFlowView: React.FC<CashFlowViewProps> = ({
         isProjected: false,
       })),
       {
-        label: 'Jan',
+        label: nextM1,
         amount: Math.max(0, Math.round(avgMonthlyInflow * 0.7 + pendingInflow - pendingBills * 0.5)),
         isProjected: true,
       },
       {
-        label: 'Feb',
+        label: nextM2,
         amount: Math.max(0, Math.round(avgMonthlyInflow - avgMonthlyOutflow * 0.4)),
         isProjected: true,
       },
       {
-        label: 'Mar',
+        label: nextM3,
         amount: Math.max(0, Math.round(avgMonthlyInflow * 1.15 - avgMonthlyOutflow * 0.3)),
         isProjected: true,
       },
@@ -300,8 +299,18 @@ export const CashFlowView: React.FC<CashFlowViewProps> = ({
                   value={searchText}
                   onChange={(e) => setSearchText(e.target.value)}
                   placeholder="Search..."
-                  className="pl-8 pr-3 py-1.5 text-xs bg-white border border-gray-200 rounded-lg w-40 focus:outline-none focus:border-gray-400"
+                  className="pl-8 pr-7 py-1.5 text-xs bg-white border border-gray-200 rounded-lg w-40 focus:outline-none focus:border-gray-400"
                 />
+                {searchText && (
+                  <button
+                    type="button"
+                    onClick={() => setSearchText('')}
+                    aria-label="Clear search"
+                    className="absolute right-2 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 cursor-pointer"
+                  >
+                    <X className="w-3 h-3" />
+                  </button>
+                )}
               </div>
             </div>
           </div>
@@ -362,6 +371,18 @@ export const CashFlowView: React.FC<CashFlowViewProps> = ({
               </tbody>
             </table>
           </div>
+          {visibleRows.length > 10 && (
+            <div className="px-4 py-2.5 border-t border-gray-100 bg-gray-50/50 flex items-center justify-between text-xs text-gray-500">
+              <span>Showing latest 10 of {visibleRows.length} entries</span>
+              <button
+                type="button"
+                onClick={() => onNavigate('transactions')}
+                className="font-medium text-gray-700 hover:text-gray-900 cursor-pointer"
+              >
+                View full ledger →
+              </button>
+            </div>
+          )}
         </div>
 
         {/* Right Side: Top Inflow & Top Outflow Sources */}
