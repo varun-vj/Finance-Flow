@@ -358,13 +358,13 @@ function FinanceFlowShell() {
 
       {/* Left Sidebar Navigation */}
       <aside
-        className={`fixed lg:sticky top-0 left-0 z-40 h-screen w-[248px] shrink-0 bg-white border-r border-gray-200 flex flex-col justify-between transition-transform duration-200 no-print ${
+        className={`fixed inset-y-0 left-0 lg:sticky lg:top-0 z-40 h-dvh lg:h-screen w-[248px] shrink-0 bg-white border-r border-gray-200 flex flex-col justify-between transition-transform duration-200 no-print ${
           mobileMenuOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'
         }`}
       >
-        <div className="p-4 space-y-5 overflow-y-auto">
+        <div className="flex-1 min-h-0 p-3 lg:p-4 space-y-3 lg:space-y-5 overflow-y-auto">
           {/* Brand */}
-          <div className="flex items-center justify-between px-1.5 pt-1">
+          <div className="flex items-center justify-between px-1.5 pt-0.5">
             <div className="flex items-center gap-2.5">
               <BrandMark size={26} />
               <span className="text-[17px] font-bold tracking-tight text-gray-900 font-display whitespace-nowrap">
@@ -385,12 +385,12 @@ function FinanceFlowShell() {
           <button
             type="button"
             onClick={() => handleNavigate('settings')}
-            className="group w-full flex items-center gap-2.5 px-3 py-2.5 bg-[#F8F9FA] border border-gray-200 rounded-xl text-left hover:bg-gray-100/70 transition-colors cursor-pointer"
+            className="group w-full flex items-center gap-2.5 px-3 py-2 lg:py-2.5 bg-[#F8F9FA] border border-gray-200 rounded-xl text-left hover:bg-gray-100/70 transition-colors cursor-pointer"
           >
             <StudioProfileIcon
               config={studioIcon}
               studioName={profile.studioName}
-              size={34}
+              size={32}
               variant="ui"
             />
             <div className="min-w-0 flex-1">
@@ -404,7 +404,7 @@ function FinanceFlowShell() {
           </button>
 
           {/* Nav Links */}
-          <nav className="space-y-1" aria-label="Workspace navigation">
+          <nav className="space-y-0.5 lg:space-y-1" aria-label="Workspace navigation">
             {NAV_ITEMS.map((item) => {
               const isActive = activeNav === item.id;
               return (
@@ -412,7 +412,7 @@ function FinanceFlowShell() {
                   key={item.id}
                   type="button"
                   onClick={() => handleNavigate(item.id)}
-                  className={`group w-full flex items-center gap-3 px-3 py-2 rounded-lg text-[13px] font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                  className={`group w-full flex items-center gap-3 px-3 py-1.5 lg:py-2 rounded-lg text-[13px] font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                     isActive
                       ? 'bg-gray-100 text-gray-900 font-semibold'
                       : 'text-gray-600 hover:bg-gray-50 hover:text-gray-900'
@@ -427,11 +427,11 @@ function FinanceFlowShell() {
         </div>
 
         {/* Bottom Settings & Sign Out */}
-        <div className="p-4 border-t border-gray-200 space-y-1">
+        <div className="shrink-0 p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] lg:p-4 border-t border-gray-200 space-y-0.5 lg:space-y-1 bg-white">
           <button
             type="button"
             onClick={() => handleNavigate('settings')}
-            className={`group w-full flex items-center gap-3 px-3 py-2 rounded-lg text-[13px] font-medium transition-colors cursor-pointer ${
+            className={`group w-full flex items-center gap-3 px-3 py-1.5 lg:py-2 rounded-lg text-[13px] font-medium transition-colors cursor-pointer ${
               activeNav === 'settings'
                 ? 'bg-gray-100 text-gray-900 font-semibold'
                 : 'text-gray-600 hover:bg-gray-50 hover:text-gray-900'
@@ -444,7 +444,7 @@ function FinanceFlowShell() {
           <button
             type="button"
             onClick={() => signOut(auth)}
-            className="w-full flex items-center gap-3 px-3 py-2 rounded-lg text-[13px] font-medium text-gray-500 hover:bg-red-50 hover:text-red-700 transition-colors cursor-pointer"
+            className="w-full flex items-center gap-3 px-3 py-1.5 lg:py-2 rounded-lg text-[13px] font-medium text-gray-500 hover:bg-red-50 hover:text-red-700 transition-colors cursor-pointer"
           >
             <LogOut className="w-4 h-4 shrink-0" />
             <span>Sign Out</span>
